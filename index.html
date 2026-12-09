@@ -3466,7 +3466,31 @@ const app = {
       }
     }
 
+    // Trava contra toque duplo: enquanto um envio está em andamento, ignora novos toques
+    if(this._salvando) return;
+    this._salvando = true;
+    const btnFin = document.getElementById('btn-finalizar');
+    const destravar = () => { this._salvando = false; if(btnFin) btnFin.disabled = false; };
+    if(btnFin) btnFin.disabled = true;
+
     this.showLoading('Salvando registro...');
+
+    // ── 0. Já existe passagem deste conferente nas últimas 8 h? (evita lançar 2 vezes) ──
+    let anterior = null;
+    try {
+      const desde = new Date(Date.now() - 8 * 3600e3).toISOString();
+      const { data } = await db.from('turnos').select('id,data_registro,p_c,p_d,n_c')
+        .eq('conferente', this.user.nome).gte('data_registro', desde)
+        .order('data_registro', { ascending: false }).limit(1);
+      anterior = data && data[0] || null;
+    } catch(e) {}
+    if(anterior) {
+      this.hideLoading();
+      const hora = new Date(anterior.data_registro).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const substituir = confirm(`Você já enviou a passagem de turno hoje às ${hora}\n(ME ${anterior.p_d || 0} · Planta ${anterior.p_c || 0} · NSA ${anterior.n_c || 0}).\n\nEnviar de novo vai DUPLICAR os números.\n\nOK = SUBSTITUIR o envio das ${hora} por este (use só para corrigir)\nCancelar = não enviar de novo`);
+      if(!substituir) { destravar(); return; }
+      this.showLoading('Corrigindo o registro...');
+    }
 
     // ── 1. Monta objeto do turno (sem fotos ainda) ──────────────────────
     const r = {
@@ -3499,16 +3523,20 @@ const app = {
     };
 
     // ── 2. Insere o turno e pega o id gerado ────────────────────────────
+    // Se já havia envio neste turno, corrige o mesmo registro em vez de criar outro
     let turnoId;
     try {
-      const { data, error } = await db.from('turnos').insert(r).select('id').single();
+      const q = anterior ? db.from('turnos').update(r).eq('id', anterior.id) : db.from('turnos').insert(r);
+      const { data, error } = await q.select('id').single();
       if(error) throw error;
       turnoId = data.id;
     } catch(e) {
       this.hideLoading();
+      destravar();
       alert('Erro ao salvar registro: ' + e.message);
       return;
     }
+    destravar();
 
     // ── 3. Upload das fotos em BACKGROUND — não bloqueia o fluxo ───────────
     // As fotos sobem para o Supabase enquanto o usuário já está no WhatsApp
