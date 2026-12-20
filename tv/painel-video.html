@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Flow · Momento Segurança</title>
+<!--
+  Segunda TV da expedição: vídeo filmado na própria expedição, em loop, com as regras de
+  segurança passando por cima e os dias sem incidente.
+
+  COMO USAR
+  1. Coloque os vídeos na MESMA pasta deste arquivo, com os nomes da lista VIDEOS abaixo
+     (expedicao-1.mp4, expedicao-2.mp4, ...). Pode ter só um; os que faltarem são pulados.
+  2. Abra este arquivo no navegador da TV e clique na tela (ou F11) para tela cheia.
+  3. Para trocar as mensagens, edite a lista REGRAS abaixo.
+  Não busca Disciplina, relatos nem nomes: só a data do último incidente de segurança.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,600;0,700;1,900&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --font:'Barlow', system-ui, 'Segoe UI', Roboto, sans-serif; --disp:'Barlow Semi Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+  --u:min(1vw, 1.78vh); --azul:#2F7BFF; --amarelo:#FFC629; --verde:#2BD07F; --verm:#FF4D4D; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; color:#fff; font-family:var(--font); overflow:hidden; }
+body.parado { cursor:none; }
+
+/* vídeo em tela cheia */
+#v { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+.sombra-top { position:fixed; left:0; right:0; top:0; height:28vh; background:linear-gradient(180deg, rgba(4,10,28,.85), rgba(4,10,28,0)); pointer-events:none; }
+.sombra-base { position:fixed; left:0; right:0; bottom:0; height:52vh; background:linear-gradient(0deg, rgba(4,10,28,.92) 0%, rgba(4,10,28,.55) 45%, rgba(4,10,28,0) 100%); pointer-events:none; }
+
+/* topo */
+.topo { position:fixed; left:calc(var(--u) * 2.4); right:calc(var(--u) * 2.4); top:calc(var(--u) * 1.8); display:flex; align-items:flex-start; justify-content:space-between; gap:calc(var(--u) * 2); }
+.marca { display:flex; flex-direction:column; gap:calc(var(--u) * .3); }
+.sf { font-style:italic; font-weight:900; font-size:calc(var(--u) * 3.2); letter-spacing:-.02em; line-height:.9; }
+.sf em { color:var(--azul); }
+.tag { font-family:var(--disp); font-weight:700; letter-spacing:.16em; font-size:calc(var(--u) * 1); color:#DDE6F7; }
+.dir { display:flex; align-items:center; gap:calc(var(--u) * 2); }
+.safe { display:flex; align-items:center; gap:calc(var(--u) * .9); padding:calc(var(--u) * .7) calc(var(--u) * 1.4); border-radius:calc(var(--u) * 1.2);
+  background:rgba(10,60,40,.55); border:1px solid rgba(43,208,127,.45); backdrop-filter:blur(6px); }
+.safe b { font-family:var(--disp); font-weight:800; font-size:calc(var(--u) * 4.4); line-height:.9; color:var(--verde); }
+.safe span { font-size:calc(var(--u) * 1.15); line-height:1.1; color:#E4FFF1; }
+.safe.alerta { background:rgba(80,10,10,.55); border-color:rgba(255,77,77,.5); } .safe.alerta b { color:var(--verm); }
+.hora { text-align:right; }
+.hora b { display:block; font-family:var(--disp); font-weight:800; font-size:calc(var(--u) * 4.6); line-height:.9; }
+.hora span { font-size:calc(var(--u) * 1.05); color:#C9D3F5; text-transform:capitalize; }
+
+/* regra da vez */
+.regra { position:fixed; left:calc(var(--u) * 2.4); right:calc(var(--u) * 2.4); bottom:calc(var(--u) * 4.6); display:flex; align-items:flex-end; gap:calc(var(--u) * 2.2); }
+.selo { flex:none; width:calc(var(--u) * 11); height:calc(var(--u) * 11); border-radius:calc(var(--u) * 2); background:var(--amarelo); color:#1A1400;
+  display:grid; place-items:center; box-shadow:0 calc(var(--u) * .6) calc(var(--u) * 2.4) rgba(0,0,0,.45); }
+.selo svg { width:62%; height:62%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.txt { min-width:0; }
+.rot { display:inline-block; font-family:var(--disp); font-weight:800; letter-spacing:.2em; font-size:calc(var(--u) * 1.15); color:var(--amarelo); margin-bottom:calc(var(--u) * .5); }
+.tit { font-family:var(--disp); font-weight:800; font-size:calc(var(--u) * 6.2); line-height:.95; text-transform:uppercase; letter-spacing:.01em; text-shadow:0 2px 18px rgba(0,0,0,.5); }
+.sub { margin-top:calc(var(--u) * .8); font-size:calc(var(--u) * 2.1); font-weight:600; color:#E6ECFA; max-width:70ch; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+.regra.troca .selo, .regra.troca .txt { opacity:0; transform:translateY(calc(var(--u) * 1.2)); }
+.selo, .txt { transition:opacity .6s ease, transform .6s ease; }
+
+/* faixa zebrada + pontos de progresso */
+.base { position:fixed; left:0; right:0; bottom:0; height:calc(var(--u) * 2.2); display:flex; align-items:center; justify-content:center; gap:calc(var(--u) * .6);
+  background:repeating-linear-gradient(-45deg, var(--amarelo) 0 calc(var(--u) * 1.4), #111 calc(var(--u) * 1.4) calc(var(--u) * 2.8)); }
+.base i { width:calc(var(--u) * .7); height:calc(var(--u) * .7); border-radius:50%; background:rgba(0,0,0,.45); outline:2px solid rgba(0,0,0,.6); }
+.base i.on { background:#fff; }
+
+/* sem vídeo: instruções */
+.vazio { position:fixed; inset:0; display:none; place-items:center; text-align:center; padding:5vw;
+  background:radial-gradient(ellipse at 50% 30%, #12306E 0%, #070F26 70%); }
+.vazio.on { display:grid; }
+.vazio h1 { font-family:var(--disp); font-size:calc(var(--u) * 3.4); margin:0 0 calc(var(--u) * 1); }
+.vazio p { font-size:calc(var(--u) * 1.5); color:#C9D3F5; margin:calc(var(--u) * .4) 0; }
+.vazio code { color:var(--amarelo); font-size:1.05em; }
+.dica { position:fixed; top:calc(var(--u) * 1.2); left:50%; transform:translateX(-50%); background:var(--azul); padding:calc(var(--u) * .45) calc(var(--u) * 1.4);
+  border-radius:99px; font-weight:700; font-size:calc(var(--u) * 1); }
+.dica[hidden] { display:none; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline preload="auto"></video>
+<div class="vazio" id="vazio"><div>
+  <h1>Coloque o vídeo da expedição nesta pasta</h1>
+  <p>Salve o vídeo com o nome <code>expedicao-1.mp4</code> na mesma pasta deste arquivo.</p>
+  <p>Mais vídeos: <code>expedicao-2.mp4</code>, <code>expedicao-3.mp4</code>... Eles passam em sequência, sem parar.</p>
+  <p>Depois aperte F5.</p>
+</div></div>
+<div class="sombra-top"></div><div class="sombra-base"></div>
+
+<header class="topo">
+  <div class="marca"><div class="sf">SHIFT <em>FLOW</em></div><div class="tag">EXPEDIÇÃO · BR3R · MOMENTO SEGURANÇA</div></div>
+  <div class="dir">
+    <div class="safe" id="safe" hidden></div>
+    <div class="hora"><b id="hora">--:--</b><span id="data"></span></div>
+  </div>
+</header>
+
+<section class="regra" id="regra">
+  <div class="selo" id="selo"></div>
+  <div class="txt"><span class="rot">SEGURANÇA EM PRIMEIRO LUGAR</span><div class="tit" id="tit"></div><div class="sub" id="sub"></div></div>
+</section>
+<footer class="base" id="pontos"></footer>
+<div class="dica" id="dica">Clique na tela (ou aperte F11) para tela cheia</div>
+
+<script>
+// ── Configuração ──────────────────────────────────────────────────────────────
+const VIDEOS = ['expedicao-1.mp4', 'expedicao-2.mp4', 'expedicao-3.mp4', 'expedicao-4.mp4', 'expedicao-5.mp4'];
+const SEGUNDOS_POR_REGRA = 12;
+// Ícones: faixa, cinto, alerta, chave, pedestre, caixa, devagar, celular
+const REGRAS = [
+  { i: 'faixa',    t: 'Faixa de pedestre livre',      s: 'Carreta nunca para sobre a faixa. Rota livre é vida.' },
+  { i: 'cinto',    t: 'Cinto sempre afivelado',        s: 'Empilhadeira só se movimenta com o cinto de segurança.' },
+  { i: 'alerta',   t: 'Motorista alterado?',           s: 'Avise a sala de controle na hora e registre no turno.' },
+  { i: 'chave',    t: 'Empilhadeira parada?',          s: 'Abra o chamado na hora. Avisar só no grupo não resolve.' },
+  { i: 'pedestre', t: 'Pedestre tem prioridade',       s: 'Contato visual antes de cruzar. Na dúvida, pare.' },
+  { i: 'caixa',    t: 'Queda ou avaria?',              s: 'Comunique na hora. Esconder não protege ninguém.' },
+  { i: 'devagar',  t: 'Devagar dentro do armazém',     s: 'Buzine nos cruzamentos e reduza nas curvas e docas.' },
+  { i: 'celular',  t: 'Operando? Celular guardado',    s: 'Atenção total no equipamento e nas pessoas ao redor.' },
+];
+const SUPA_URL = 'https://qbohupozrbqjplgpqbxr.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFib2h1cG96cmJxanBsZ3BxYnhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NjY3OTgsImV4cCI6MjA5NjQ0Mjc5OH0.wPxRLIGqfooU5bpV5UZICvH34cQrok2p5nHqYWt0Ye0';
+
+const ICONES = {
+  faixa:    '<path d="M3 20h18"/><path d="M6 20V9"/><path d="M18 20V9"/><path d="M9 20v-4"/><path d="M12 20v-4"/><path d="M15 20v-4"/><path d="M4 9l8-5 8 5"/>',
+  cinto:    '<circle cx="12" cy="5" r="2.5"/><path d="M8 21v-7l-2-4 6-2 6 2-2 4v7"/><path d="M7 9l10 8"/>',
+  alerta:   '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  chave:    '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.8-.4-.4-2.8z"/>',
+  pedestre: '<circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3"/><path d="M6 12l3-3 3 1 3 3 3 1"/><path d="M11 15l1-5"/>',
+  caixa:    '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+  devagar:  '<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+  celular:  '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><path d="M3 3l18 18"/>',
+};
+
+const $ = id => document.getElementById(id);
+
+// ── Vídeos em sequência (pula os que não existirem) ──────────────────────────
+const v = $('v'); let iv = -1, falhas = 0;
+function proximo() {
+  if(falhas >= VIDEOS.length) { $('vazio').classList.add('on'); return; }
+  iv = (iv + 1) % VIDEOS.length;
+  v.src = VIDEOS[iv];
+  v.play().catch(() => {});
+}
+v.addEventListener('playing', () => { falhas = 0; $('vazio').classList.remove('on'); });
+v.addEventListener('ended', () => { if(VIDEOS.filter(Boolean).length === 1) { v.currentTime = 0; v.play(); } else proximo(); });
+v.addEventListener('error', () => { falhas++; proximo(); });
+proximo();
+
+// ── Regra da vez ─────────────────────────────────────────────────────────────
+let ir = -1;
+$('pontos').innerHTML = REGRAS.map(() => '<i></i>').join('');
+function regra() {
+  const box = $('regra'); box.classList.add('troca');
+  setTimeout(() => {
+    ir = (ir + 1) % REGRAS.length; const r = REGRAS[ir];
+    $('selo').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[r.i] || ICONES.alerta}</svg>`;
+    $('tit').textContent = r.t; $('sub').textContent = r.s;
+    [...$('pontos').children].forEach((p, k) => p.classList.toggle('on', k === ir));
+    box.classList.remove('troca');
+  }, ir < 0 ? 0 : 650);
+}
+regra(); setInterval(regra, SEGUNDOS_POR_REGRA * 1000);
+
+// ── Dias sem incidente (só a data do último turno com incidente de segurança) ──
+async function seguranca() {
+  try {
+    const r = await fetch(`${SUPA_URL}/rest/v1/turnos?select=data_registro&seg=eq.sim&order=data_registro.desc&limit=1`, { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY } });
+    if(!r.ok) throw 0;
+    const d = await r.json();
+    const dias = d.length ? Math.floor((Date.now() - new Date(d[0].data_registro)) / 86400000) : null;
+    const el = $('safe'); el.hidden = dias === null;
+    el.classList.toggle('alerta', dias === 0);
+    el.innerHTML = `<b>${dias}</b><span>${dias === 1 ? 'dia' : 'dias'} sem<br>incidente</span>`;
+  } catch(e) { /* sem internet: mantém o último valor */ }
+}
+seguranca(); setInterval(seguranca, 5 * 60000);
+
+// ── Relógio, tela cheia, cursor e tela sempre ligada ─────────────────────────
+function relogio() {
+  const d = new Date();
+  $('hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $('data').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+}
+relogio(); setInterval(relogio, 15000);
+const cheia = () => { if(!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+addEventListener('pointerdown', cheia); addEventListener('keydown', cheia);
+const dica = () => { $('dica').hidden = !!document.fullscreenElement; };
+document.addEventListener('fullscreenchange', dica); setTimeout(() => $('dica').hidden = true, 20000);
+let tCursor; addEventListener('mousemove', () => { document.body.classList.remove('parado'); clearTimeout(tCursor); tCursor = setTimeout(() => document.body.classList.add('parado'), 3000); });
+async function acordada() { try { if(navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch(e) {} }
+acordada(); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') acordada(); });
+setInterval(() => location.reload(), 6 * 3600000);   // recarrega a cada 6 h (limpa a memória da TV)
+</script>
+</body>
+</html>
