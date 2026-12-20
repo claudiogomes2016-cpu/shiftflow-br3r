@@ -885,6 +885,7 @@ body.tv-on #sc-login, body.tv-on #app { display:none !important; }
 .tvc { background:linear-gradient(180deg, #0F1D3D 0%, #0A1430 100%); border:1px solid rgba(86,130,255,.34); border-radius:calc(var(--u) * 1.2); padding:calc(var(--u) * 1.1) calc(var(--u) * 1.3); display:flex; flex-direction:column; gap:calc(var(--u) * .8); min-height:0; overflow:hidden; }
 .tvc h2 { margin:0; font-family:var(--f-display); font-size:calc(var(--u) * 1.9); font-weight:800; letter-spacing:.02em; display:flex; justify-content:space-between; align-items:baseline; gap:calc(var(--u) * .6); flex-wrap:wrap; }
 .tvc h2 span { font-family:var(--font); font-size:calc(var(--u) * .85); font-weight:500; color:#8391AD; letter-spacing:0; }
+.tv-rank h2 span { white-space:nowrap; }
 .tv-who b { display:block; font-family:var(--f-display); font-size:calc(var(--u) * 2.6); font-weight:800; color:#4D8DFF; line-height:1.05; }
 .tv-who span { font-size:calc(var(--u) * .95); color:#C2CCDF; }
 .tv-me { display:flex; align-items:center; gap:calc(var(--u) * 1.1); padding:calc(var(--u) * .7) calc(var(--u) * 1.1); border-radius:calc(var(--u) * 1); background:linear-gradient(90deg, rgba(43,208,127,.2), rgba(43,208,127,.04)); border:1.5px solid rgba(43,208,127,.55); }
@@ -934,7 +935,7 @@ body.tv-on #sc-login, body.tv-on #app { display:none !important; }
 .tv-rt { display:grid; grid-template-columns:calc(var(--u) * 2.6) minmax(0,2.2fr) repeat(4, minmax(0,1fr)); align-items:center; gap:calc(var(--u) * .4); padding:calc(var(--u) * .55) calc(var(--u) * .4); border-top:1px solid rgba(86,130,255,.2); font-family:var(--f-display); font-size:calc(var(--u) * 1.9); font-weight:700; text-align:center; }
 .tv-rt.tv-rh { border-top:0; font-family:var(--font); font-size:calc(var(--u) * .85); font-weight:600; color:#8391AD; padding-bottom:0; }
 .tv-rt .pos { font-size:calc(var(--u) * 1.7); }
-.tv-rt .nm { text-align:left; font-size:calc(var(--u) * 1.4); color:#fff; line-height:1.05; min-width:0; white-space:normal; word-break:keep-all; overflow-wrap:normal; }
+.tv-rt .nm { text-align:left; font-size:calc(var(--u) * 1.4); color:#fff; line-height:1.05; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tv-rt .nm small { display:block; font-family:var(--font); font-size:calc(var(--u) * .78); font-weight:500; color:#8391AD; }
 .tv-rt.lead .nm { color:#4D8DFF; }
 .tv-rt .me { color:#2BD07F; } .tv-rh .me { color:#2BD07F; }
@@ -1010,7 +1011,7 @@ body.tv-on #sc-login, body.tv-on #app { display:none !important; }
 
 
 /* cena 3D da doca no espaço livre do ranking (só enfeite: some se faltar espaço para os números) */
-.tv-3d { flex:1 1 0; min-height:0; position:relative; border-radius:calc(var(--u) * .9); overflow:hidden; background:#0b1630; }
+.tv-3d { flex:1 1 0; min-height:calc(var(--u) * 11); position:relative; border-radius:calc(var(--u) * .9); overflow:hidden; background:#0b1630; }
 .tv-3d.c3d-vazio { visibility:hidden; }
 .tv-3d .c3d { position:absolute; inset:0; background:center / cover no-repeat; }
 .tv-3d canvas, .tv-3d img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:cover; }
@@ -4244,7 +4245,7 @@ const app = {
         <div class="tv-rt tv-rh"><span></span><span>Conferente</span><span class="me">ME</span><span>Planta</span><span>NSA</span><span>Turnos</span></div>
         ${lin.map((o, i) => `<div class="tv-rt${i === 0 ? ' lead' : ''}">
           <span class="pos">${['<b class="m1">1º</b>','<b class="m2">2º</b>','<b class="m3">3º</b>'][i] || (i + 1) + 'º'}</span>
-          <span class="nm">${curto(o.n)}<small>${fmt1(o.me / Math.max(1, o.turnos))} ME/turno</small></span>
+          <span class="nm">${curto(o.n).replace(/^(\S{8,}) \S+\.$/, "$1")}<small>${fmt1(o.me / Math.max(1, o.turnos))} ME/turno</small></span>
           <span class="me${top(o, 'me')}">${fmt(o.me)}</span><span class="${top(o, 'pc')}">${fmt(o.pc)}</span><span class="${top(o, 'nsa')}">${fmt(o.nsa)}</span><span class="${top(o, 'turnos')}">${fmt(o.turnos)}</span>
         </div>`).join('') || '<div class="tvm-load">Sem registros no mês.</div>'}
         <div class="tv-rt tv-rtot"><span></span><span>Total</span><span class="me">${fmt(totM.me)}</span><span>${fmt(totM.pc)}</span><span>${fmt(totM.nsa)}</span><span>${fmt(doMes.length)}</span></div>
