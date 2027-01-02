@@ -1863,18 +1863,18 @@ body:not(.is-gestor) .dash-abas button.gestor-only { display:none !important; }
       <div style="font-size:16px;color:var(--text3);margin-top:0" id="turno-hint">Turno pré-selecionado pelo seu cadastro</div>
     </div>
     <div class="turno-g mb12" id="turno-g-sai">
-      <button class="tp" onclick="app.setTurno('A',this,'sai')">A<div class="tp-s">18–06h</div></button>
-      <button class="tp" onclick="app.setTurno('B',this,'sai')">B<div class="tp-s">18–06h</div></button>
-      <button class="tp" onclick="app.setTurno('C',this,'sai')">C<div class="tp-s">06–18h</div></button>
-      <button class="tp" onclick="app.setTurno('D',this,'sai')">D<div class="tp-s">06–18h</div></button>
+      <button class="tp" onclick="app.setTurno('A',this,'sai')">A<div class="tp-s" data-esc="A">—</div></button>
+      <button class="tp" onclick="app.setTurno('B',this,'sai')">B<div class="tp-s" data-esc="B">—</div></button>
+      <button class="tp" onclick="app.setTurno('C',this,'sai')">C<div class="tp-s" data-esc="C">—</div></button>
+      <button class="tp" onclick="app.setTurno('D',this,'sai')">D<div class="tp-s" data-esc="D">—</div></button>
       <button class="tp" onclick="app.setTurno('ADM',this,'sai')" style="font-size:16px">ADM<div class="tp-s">07–16h</div></button>
     </div>
     <span class="lbl" style="color:var(--text3)"><svg class=ic aria-hidden=true><use href=#i-repeat-2></use></svg>Turno que está recebendo</span>
     <div class="turno-g" id="turno-g-rec">
-      <button class="tp" onclick="app.setTurno('A',this,'rec')" style="opacity:.7">A<div class="tp-s">18–06h</div></button>
-      <button class="tp" onclick="app.setTurno('B',this,'rec')" style="opacity:.7">B<div class="tp-s">18–06h</div></button>
-      <button class="tp" onclick="app.setTurno('C',this,'rec')" style="opacity:.7">C<div class="tp-s">06–18h</div></button>
-      <button class="tp" onclick="app.setTurno('D',this,'rec')" style="opacity:.7">D<div class="tp-s">06–18h</div></button>
+      <button class="tp" onclick="app.setTurno('A',this,'rec')" style="opacity:.7">A<div class="tp-s" data-esc="A">—</div></button>
+      <button class="tp" onclick="app.setTurno('B',this,'rec')" style="opacity:.7">B<div class="tp-s" data-esc="B">—</div></button>
+      <button class="tp" onclick="app.setTurno('C',this,'rec')" style="opacity:.7">C<div class="tp-s" data-esc="C">—</div></button>
+      <button class="tp" onclick="app.setTurno('D',this,'rec')" style="opacity:.7">D<div class="tp-s" data-esc="D">—</div></button>
       <button class="tp" onclick="app.setTurno('ADM',this,'rec')" style="opacity:.7;font-size:16px">ADM<div class="tp-s">07–16h</div></button>
     </div>
   </div>
@@ -3071,8 +3071,27 @@ const app = {
   },
 
   // ── TELA INÍCIO ──
-  turnoHorario(t) {
-    return { A:'18:00 – 06:00', B:'18:00 – 06:00', C:'06:00 – 18:00', D:'06:00 – 18:00', ADM:'07:00 – 16:00' }[t] || '—';
+  // Escala 4x4: as duplas A+C e B+D se revezam de 4 em 4 dias (uma turma de dia, outra de noite).
+  // O horário de cada letra inverte a cada 6 meses (02/01 e 02/07, às 06h):
+  //   de 02/01/2027 a 01/07/2027: A e B de dia (06–18h) · C e D de noite (18–06h)
+  //   no semestre seguinte inverte (A e B noite · C e D dia), e assim por diante.
+  escalaTurma(t, quando) {
+    if(t === 'ADM') return 'adm';
+    const d = quando ? new Date(quando) : new Date();
+    const y = d.getFullYear();
+    let k = (y - 2027) * 2 + (d >= new Date(y, 6, 2, 6) ? 1 : 0) - (d < new Date(y, 0, 2, 6) ? 1 : 0);
+    const base = { A:'dia', B:'dia', C:'noite', D:'noite' }[t];
+    if(!base) return '';
+    return (k % 2 === 0) ? base : (base === 'dia' ? 'noite' : 'dia');
+  },
+  turnoHorario(t, quando) {
+    return { dia:'06:00 – 18:00', noite:'18:00 – 06:00', adm:'07:00 – 16:00' }[this.escalaTurma(t, quando)] || '—';
+  },
+  turnoCurto(t, quando) {
+    return { dia:'06–18h', noite:'18–06h', adm:'07–16h' }[this.escalaTurma(t, quando)] || '—';
+  },
+  atualizarEscala() {
+    document.querySelectorAll('[data-esc]').forEach(el => { el.textContent = this.turnoCurto(el.dataset.esc); });
   },
 
   updateHome() {
@@ -3170,6 +3189,7 @@ const app = {
 
   tab(name, btn) {
     this.closeDrawer();
+    this.atualizarEscala();
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
     document.getElementById('sc-' + name).classList.add('on');
     const dest = name === 'disc' ? 'ocorr' : name;               // Disciplina é uma aba de Ocorrências
@@ -5365,7 +5385,7 @@ const app = {
     this.editTurnoRec = r.turma_rec || '';
     this.editSeg = r.seg || 'nao';
     this.editQual = r.qual || 'nao';
-    const mkTP = (t, tipo, sel) => `<button class="tp${sel===t?' on':''}" style="font-size:${t==='ADM'?'12':'20'}px" onclick="app.setEditTurno('${t}',this,'${tipo}')">${t}<div class="tp-s">${t==='C'||t==='D'?'06-18h':t==='ADM'?'07-16h':'18-06h'}</div></button>`;
+    const mkTP = (t, tipo, sel) => `<button class="tp${sel===t?' on':''}" style="font-size:${t==='ADM'?'12':'20'}px" onclick="app.setEditTurno('${t}',this,'${tipo}')">${t}<div class="tp-s">${this.turnoCurto(t, r.data_registro)}</div></button>`;
     document.getElementById('modal-fields').innerHTML = `
       <div style="font-family:var(--font);font-weight:600;font-size:16px;color:var(--blue);letter-spacing:0;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)"><svg class=ic aria-hidden=true><use href=#i-user></use></svg>Identificação</div>
       <div class="mb12"><span class="lbl">Conferente</span>
