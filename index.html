@@ -3071,21 +3071,18 @@ const app = {
   },
 
   // ── TELA INÍCIO ──
-  // Escala 4x4: cada dupla de turmas trabalha 4 dias (uma de dia, outra de noite) e folga 4;
-  // as duplas A+C e B+D se revezam. O horário de cada letra só muda quando a gestão inverte:
-  //   até 01/01/2027: A e B noite · C e D dia (histórico de dezembro)
-  //   02/01/2027: inversão. A+C já voltam invertidas (A dia, C noite);
-  //   06/01/2027: B+D voltam invertidas (B dia, D noite).
-  ESCALA_VIGENCIAS: [
-    { desde: new Date(2027, 0, 6, 6, 0, 0), h: { A:'dia',   B:'dia',   C:'noite', D:'noite' } },
-    { desde: new Date(2027, 0, 2, 6, 0, 0), h: { A:'dia',   B:'noite', C:'noite', D:'dia'   } },
-    { desde: new Date(2000, 0, 1),          h: { A:'noite', B:'noite', C:'dia',   D:'dia'   } },
-  ],
+  // Escala 4x4: as duplas A+C e B+D se revezam de 4 em 4 dias (uma turma de dia, outra de noite).
+  // O horário de cada letra inverte a cada 6 meses (02/01 e 02/07, às 06h):
+  //   de 02/01/2027 a 01/07/2027: A e B de dia (06–18h) · C e D de noite (18–06h)
+  //   no semestre seguinte inverte (A e B noite · C e D dia), e assim por diante.
   escalaTurma(t, quando) {
     if(t === 'ADM') return 'adm';
     const d = quando ? new Date(quando) : new Date();
-    const v = this.ESCALA_VIGENCIAS.find(v => d >= v.desde) || this.ESCALA_VIGENCIAS[this.ESCALA_VIGENCIAS.length - 1];
-    return v.h[t] || '';
+    const y = d.getFullYear();
+    let k = (y - 2027) * 2 + (d >= new Date(y, 6, 2, 6) ? 1 : 0) - (d < new Date(y, 0, 2, 6) ? 1 : 0);
+    const base = { A:'dia', B:'dia', C:'noite', D:'noite' }[t];
+    if(!base) return '';
+    return (k % 2 === 0) ? base : (base === 'dia' ? 'noite' : 'dia');
   },
   turnoHorario(t, quando) {
     return { dia:'06:00 – 18:00', noite:'18:00 – 06:00', adm:'07:00 – 16:00' }[this.escalaTurma(t, quando)] || '—';
