@@ -3145,13 +3145,18 @@ const app = {
         if(sub) sub.textContent = 'Nenhuma passagem de turno nas últimas 14 h';
         return;
       }
-      const turma = ult.turma_rec;
+      // Confere com a escala: se a turma lançada não é a do período atual (dia/noite),
+      // quem está de serviço é a dupla dela no 4x4 (A+C, B+D)
+      const hr = new Date().getHours(), per = hr >= 6 && hr < 18 ? 'dia' : 'noite';
+      const PAR = { A:'C', C:'A', B:'D', D:'B' };
+      let turma = ult.turma_rec;
+      if(PAR[turma] && this.escalaTurma(turma) !== per && this.escalaTurma(PAR[turma]) === per) turma = PAR[turma];
       const conf = (data.find(r => r.turma_sai === turma) || {}).conferente;
       this._servico = { turma, conf };
       const tag = document.getElementById('hm-turno-tag'); if(tag) tag.textContent = turma;
       const hora = new Date(ult.data_registro).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
       if(nome) nome.textContent = conf ? tit(conf) : 'Turma ' + turma;
-      if(sub) sub.textContent = 'De serviço · turma ' + turma + ' recebeu às ' + hora + ' de ' + tit(ult.conferente).split(' ')[0];
+      if(sub) sub.textContent = 'De serviço · turma ' + turma + ' · ' + tit(ult.conferente).split(' ')[0] + ' passou o turno às ' + hora;
     } catch(e) {
       console.warn('De serviço:', e);
       if(nome) nome.textContent = '—';
