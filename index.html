@@ -3071,24 +3071,21 @@ const app = {
   },
 
   // ── TELA INÍCIO ──
-  // Escala 12 × 36 com alternância: cada turma fica 8 dias no mesmo horário e depois troca;
-  // A/C e B/D trocam com 4 dias de diferença. Fases de 4 dias a partir de 06/01/2027 06:00.
-  //   02/01 a 05/01: A dia · B noite · C noite · D dia   (fase 3)
-  //   06/01 a 09/01: A dia · B dia   · C noite · D noite (fase 0)
-  //   10/01 a 13/01: A noite · B dia · C dia   · D noite (fase 1)
-  //   14/01 a 17/01: A noite · B noite · C dia · D dia   (fase 2)  … e repete a cada 16 dias
-  ESCALA_INICIO: new Date(2027, 0, 6, 6, 0, 0),
-  ESCALA_FASES: [
-    { A:'dia',   B:'dia',   C:'noite', D:'noite' },
-    { A:'noite', B:'dia',   C:'dia',   D:'noite' },
-    { A:'noite', B:'noite', C:'dia',   D:'dia'   },
-    { A:'dia',   B:'noite', C:'noite', D:'dia'   },
+  // Escala 4x4: cada dupla de turmas trabalha 4 dias (uma de dia, outra de noite) e folga 4;
+  // as duplas A+C e B+D se revezam. O horário de cada letra só muda quando a gestão inverte:
+  //   até 01/01/2027: A e B noite · C e D dia (histórico de dezembro)
+  //   02/01/2027: inversão. A+C já voltam invertidas (A dia, C noite);
+  //   06/01/2027: B+D voltam invertidas (B dia, D noite).
+  ESCALA_VIGENCIAS: [
+    { desde: new Date(2027, 0, 6, 6, 0, 0), h: { A:'dia',   B:'dia',   C:'noite', D:'noite' } },
+    { desde: new Date(2027, 0, 2, 6, 0, 0), h: { A:'dia',   B:'noite', C:'noite', D:'dia'   } },
+    { desde: new Date(2000, 0, 1),          h: { A:'noite', B:'noite', C:'dia',   D:'dia'   } },
   ],
   escalaTurma(t, quando) {
     if(t === 'ADM') return 'adm';
     const d = quando ? new Date(quando) : new Date();
-    const f = Math.floor((d - this.ESCALA_INICIO) / (4 * 86400000));
-    return (this.ESCALA_FASES[((f % 4) + 4) % 4] || {})[t] || '';
+    const v = this.ESCALA_VIGENCIAS.find(v => d >= v.desde) || this.ESCALA_VIGENCIAS[this.ESCALA_VIGENCIAS.length - 1];
+    return v.h[t] || '';
   },
   turnoHorario(t, quando) {
     return { dia:'06:00 – 18:00', noite:'18:00 – 06:00', adm:'07:00 – 16:00' }[this.escalaTurma(t, quando)] || '—';
